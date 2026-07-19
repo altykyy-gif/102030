@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مراقبة النتائج النهائية</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    text-align: center;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  h1 { color: #ff6b6b; font-size: 1.4em; }
+  .status {
+    font-size: 1.3em;
+    margin: 20px 0;
+    padding: 15px 25px;
+    border-radius: 12px;
+    background: #16213e;
+    min-width: 260px;
+  }
+  .ok { color: #4ade80; }
+  .down { color: #f87171; }
+  .checking { color: #fbbf24; }
+  #log {
+    font-size: 0.85em;
+    color: #999;
+    margin-top: 15px;
+    max-width: 400px;
+  }
+  button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    font-size: 1em;
+    border-radius: 8px;
+    border: none;
+    background: #4361ee;
+    color: white;
+    cursor: pointer;
+  }
+  button:disabled { background: #555; }
+  #count { color: #888; margin-top: 10px; font-size: 0.9em; }
+</style>
+</head>
+<body>
+
+<h1>🔔 مراقبة finalresults.nec.gov.ly</h1>
+
+<div class="status checking" id="status">اضغط "ابدأ المراقبة" للبدء</div>
+<div id="count"></div>
+<button id="startBtn">▶️ ابدأ المراقبة</button>
+<button id="stopBtn" disabled>⏹️ إيقاف</button>
+<button id="testSound">🔊 تجربة الصوت</button>
+
+<div id="log"></div>
+
+<audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
+
+<script>
+const URL_TO_CHECK = "https://finalresults.nec.gov.ly/";
+const statusEl = document.getElementById('status');
+const countEl = document.getElementById('count');
+const logEl = document.getElementById('log');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const alertSound = document.getElementById('alertSound');
+
+let intervalId = null;
+let checkCount = 0;
+let found = false;
+
+// طلب إذن الإشعارات
+if ('Notification' in window && Notification.permission !== 'granted') {
+  Notification.requestPermission();
+}
+
+function logMsg(msg) {
+  const time = new Date().toLocaleTimeString('ar-LY');
+  logEl.innerHTML = `[${time}] ${msg}<br>` + logEl.innerHTML;
+}
+
+async function checkSite() {
+  checkCount++;
+  countEl.textContent = `عدد المحاولات: ${checkCount}`;
+  statusEl.className = 'status checking';
+  statusEl.textContent = '⏳ جارٍ الفحص...';
+
+  try {
+    // نستخدم no-cors لأن الموقع غالبًا لا يسمح بالوصول من نطاق آخر
+    // لو رجع بدون خطأ شبكة، فهذا مؤشر إن السيرفر يرد
+    await fetch(URL_TO_CHECK, { mode: 'no-cors', cache: 'no-store' });
+
+    statusEl.className = 'status ok';
+    statusEl.textContent = '✅ الموقع يستجيب الآن!';
+    logMsg('الموقع استجاب بنجاح ✅');
+
+    if (!found) {
+      found = true;
+      notifyUser();
+      stopChecking();
+    }
+  } catch (err) {
+    statusEl.className = 'status down';
+    statusEl.textContent = '❌ الموقع لا يزال متوقفًا';
+    logMsg('فشل الاتصال (لا يزال متوقفًا)');
+  }
+}
+
+function notifyUser() {
+  // صوت عالٍ يتكرر عدة مرات
+  alertSound.volume = 1.0;
+  let playCount = 0;
+  const playLoud = () => {
+    alertSound.currentTime = 0;
+    alertSound.play().catch(()=>{});
+    playCount++;
+    if (playCount < 5) setTimeout(playLoud, 1500);
+  };
+  playLoud();
+
+  // إشعار المتصفح
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('🎉 الموقع اشتغل الآن!', {
+      body: 'finalresults.nec.gov.ly أصبح متاحًا - افتحه الآن',
+      requireInteraction: true
+    });
+  }
+
+  // اهتزاز لو الجهاز يدعم
+  if (navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
+
+  // فتح الرابط تلقائيًا في تبويب جديد
+  window.open(URL_TO_CHECK, '_blank');
+
+  alert('🎉 الموقع اشتغل الآن! تم فتحه في تبويب جديد.');
+}
+
+function startChecking() {
+  found = false;
+  checkCount = 0;
+  checkSite(); // فحص فوري
+  intervalId = setInterval(checkSite, 3000); // كل 3 ثواني
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+  logMsg('بدأت المراقبة (كل 3 ثواني)');
+}
+
+function stopChecking() {
+  clearInterval(intervalId);
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  logMsg('توقفت المراقبة');
+}
+
+startBtn.addEventListener('click', startChecking);
+stopBtn.addEventListener('click', stopChecking);
+document.getElementById('testSound').addEventListener('click', () => {
+  alertSound.volume = 1.0;
+  alertSound.currentTime = 0;
+  alertSound.play().catch(()=>alert('اضغط مرة ثانية - المتصفح يحتاج تفاعل أول'));
+});
+</script>
+
+</body>
+</html>
