@@ -1,174 +1,266 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مراقبة النتائج النهائية</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مقارنة ملفات الموظفين</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body {
-    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-    background: #1a1a2e;
-    color: #eee;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    margin: 0;
-    text-align: center;
-    padding: 20px;
-    box-sizing: border-box;
-  }
-  h1 { color: #ff6b6b; font-size: 1.4em; }
-  .status {
-    font-size: 1.3em;
-    margin: 20px 0;
-    padding: 15px 25px;
-    border-radius: 12px;
-    background: #16213e;
-    min-width: 260px;
-  }
-  .ok { color: #4ade80; }
-  .down { color: #f87171; }
-  .checking { color: #fbbf24; }
-  #log {
-    font-size: 0.85em;
-    color: #999;
-    margin-top: 15px;
-    max-width: 400px;
-  }
-  button {
-    margin-top: 20px;
-    padding: 10px 20px;
-    font-size: 1em;
-    border-radius: 8px;
-    border: none;
-    background: #4361ee;
-    color: white;
-    cursor: pointer;
-  }
-  button:disabled { background: #555; }
-  #count { color: #888; margin-top: 10px; font-size: 0.9em; }
+:root{--bg:#0c1120;--bg2:#10172a;--panel:#141c32;--panel2:#18223d;--line:#25304f;--tx:#e9edf7;--mut:#8f9bb8;--ac:#d9b36c;--ac2:#f0d9a6;--acd:#1b1608;--ok:#4ed1a4;--bad:#ff7d8d;--hd:#1a2544;--hov:#1d2849;--mh:#5b2330;--mhc:#ffc2cb;--ms:#51431a;--msc:#ffe9a8;--sh:0 10px 30px rgba(0,0,0,.35)}
+:root[data-theme=light]{--bg:#f4f1ea;--bg2:#ebe7dc;--panel:#fffdf8;--panel2:#f6f2e8;--line:#ddd5c3;--tx:#1d2233;--mut:#6b7289;--ac:#9a6b1c;--ac2:#7a5210;--acd:#fff;--ok:#12805b;--bad:#c2303f;--hd:#efe8d6;--hov:#faf3de;--mh:#ffd6db;--mhc:#8a1c2a;--ms:#fbeab4;--msc:#6a4c05;--sh:0 8px 24px rgba(60,45,10,.10)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Cairo',Tahoma,sans-serif;background:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 60%),var(--bg);background-attachment:fixed;color:var(--tx);font-size:14.5px;line-height:1.7;transition:background .3s,color .3s}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px 28px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--bg2),transparent)}
+header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:0}
+header h1 span{color:var(--ac)}
+header p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+#theme{background:var(--panel);color:var(--ac);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+#theme:hover{border-color:var(--ac)}
+main{max-width:1560px;margin:auto;padding:22px 24px 50px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:860px){.grid{grid-template-columns:1fr}header{padding:16px}main{padding:14px}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--sh);margin-bottom:14px}
+.grid .card{margin:0}
+.card h3{margin:0 0 12px;font-size:17px;font-weight:700;color:var(--ac2)}
+.drop{display:block;border:1.5px dashed color-mix(in srgb,var(--ac) 55%,var(--line));border-radius:14px;padding:22px 14px;text-align:center;cursor:pointer;color:var(--mut);background:color-mix(in srgb,var(--ac) 5%,transparent);transition:.2s;font-weight:500}
+.drop:hover{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx);border-color:var(--ac)}
+.drop::before{content:"⬆";display:block;font-size:22px;color:var(--ac);margin-bottom:4px}
+input[type=text],input[type=search],select{padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13.5px;max-width:100%;background:var(--bg2);color:var(--tx);outline:0;transition:.15s}
+input[type=text]:focus,input[type=search]:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
+select option{background:var(--panel);color:var(--tx)}
+input[type=checkbox]{accent-color:var(--ac);width:16px;height:16px;vertical-align:middle}
+.sheet{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--bg2)}
+.sheet .sel{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:var(--mut)}
+.sheet .sel label{display:flex;flex-direction:column;gap:3px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--ac)}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:12px;padding:9px 20px;background:linear-gradient(135deg,var(--ac2),var(--ac));color:var(--acd);transition:.15s}
+button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+button.sec{background:var(--panel2);color:var(--ac2);border:1px solid var(--line)}
+button.sec:hover:not(:disabled){border-color:var(--ac)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,.tab:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#go{font-size:18px;padding:13px 44px;margin:22px 0 10px;border-radius:14px;box-shadow:0 8px 24px color-mix(in srgb,var(--ac) 30%,transparent)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+.tab{background:var(--panel);color:var(--mut);border:1px solid var(--line);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:600;transition:.15s}
+.tab:hover{color:var(--tx);border-color:var(--ac)}
+.tab.on{background:linear-gradient(135deg,var(--ac2),var(--ac));color:var(--acd);border-color:transparent}
+.tab b{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad);border-radius:999px;padding:1px 9px;margin-right:6px;font-size:12px;font-weight:700}
+.tab.on b{background:rgba(0,0,0,.18);color:var(--acd)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;color:var(--mut)}
+.wrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--sh)}
+.wrap::-webkit-scrollbar{width:10px;height:10px}.wrap::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{position:sticky;top:0;background:var(--hd);color:var(--ac2);font-weight:700;z-index:1;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:var(--hov)}
+td.num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ac2);font-weight:500}
+mark.h{background:var(--mh);color:var(--mhc);border-radius:5px;padding:0 4px}
+mark.s{background:var(--ms);color:var(--msc);border-radius:5px;padding:0 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:6px 0 18px}
+.stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px 16px;color:var(--mut);font-size:13px;font-weight:500;box-shadow:var(--sh);border-top:3px solid var(--ac)}
+.stat b{display:block;font-size:32px;font-weight:800;color:var(--ac2);line-height:1.3}
+.stat.r{border-top-color:var(--bad)}.stat.r b{color:var(--bad)}
+.stat.g{border-top-color:var(--ok)}.stat.g b{color:var(--ok)}
+.recon th,.recon td{border:1px solid var(--line)}
+.note{font-size:13px;color:var(--mut);line-height:2}
+::selection{background:var(--ac);color:var(--acd)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<header><div><h1>مقارنة ملفات <span>الموظفين</span></h1><p>مطابقة دقيقة بين المنظومة والرواتب — تتم المعالجة داخل متصفحك ولا تُرفع أي بيانات.</p></div><button id="theme" class="sec" title="تبديل الوضع">☀ الوضع الفاتح</button></header>
+<main>
+<div class="grid" id="files"></div>
+<div style="text-align:center"><button id="go" disabled>قارن الآن</button><div id="err" class="bad"></div></div>
+<div id="res"></div>
+</main>
 
-<h1>🔔 مراقبة finalresults.nec.gov.ly</h1>
-
-<div class="status checking" id="status">اضغط "ابدأ المراقبة" للبدء</div>
-<div id="count"></div>
-<button id="startBtn">▶️ ابدأ المراقبة</button>
-<button id="stopBtn" disabled>⏹️ إيقاف</button>
-<button id="testSound">🔊 تجربة الصوت</button>
-
-<div id="log"></div>
-
-<audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
-
-<script>
-const URL_TO_CHECK = "https://finalresults.nec.gov.ly/";
-const statusEl = document.getElementById('status');
-const countEl = document.getElementById('count');
-const logEl = document.getElementById('log');
-const startBtn = document.getElementById('startBtn');
-const stopBtn = document.getElementById('stopBtn');
-const alertSound = document.getElementById('alertSound');
-
-let intervalId = null;
-let checkCount = 0;
-let found = false;
-
-// طلب إذن الإشعارات
-if ('Notification' in window && Notification.permission !== 'granted') {
-  Notification.requestPermission();
-}
-
-function logMsg(msg) {
-  const time = new Date().toLocaleTimeString('ar-LY');
-  logEl.innerHTML = `[${time}] ${msg}<br>` + logEl.innerHTML;
-}
-
-async function checkSite() {
-  checkCount++;
-  countEl.textContent = `عدد المحاولات: ${checkCount}`;
-  statusEl.className = 'status checking';
-  statusEl.textContent = '⏳ جارٍ الفحص...';
-
-  try {
-    // نستخدم no-cors لأن الموقع غالبًا لا يسمح بالوصول من نطاق آخر
-    // لو رجع بدون خطأ شبكة، فهذا مؤشر إن السيرفر يرد
-    await fetch(URL_TO_CHECK, { mode: 'no-cors', cache: 'no-store' });
-
-    statusEl.className = 'status ok';
-    statusEl.textContent = '✅ الموقع يستجيب الآن!';
-    logMsg('الموقع استجاب بنجاح ✅');
-
-    if (!found) {
-      found = true;
-      notifyUser();
-      stopChecking();
-    }
-  } catch (err) {
-    statusEl.className = 'status down';
-    statusEl.textContent = '❌ الموقع لا يزال متوقفًا';
-    logMsg('فشل الاتصال (لا يزال متوقفًا)');
-  }
-}
-
-function notifyUser() {
-  // صوت عالٍ يتكرر عدة مرات
-  alertSound.volume = 1.0;
-  let playCount = 0;
-  const playLoud = () => {
-    alertSound.currentTime = 0;
-    alertSound.play().catch(()=>{});
-    playCount++;
-    if (playCount < 5) setTimeout(playLoud, 1500);
-  };
-  playLoud();
-
-  // إشعار المتصفح
-  if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification('🎉 الموقع اشتغل الآن!', {
-      body: 'finalresults.nec.gov.ly أصبح متاحًا - افتحه الآن',
-      requireInteraction: true
-    });
-  }
-
-  // اهتزاز لو الجهاز يدعم
-  if (navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
-
-  // فتح الرابط تلقائيًا في تبويب جديد
-  window.open(URL_TO_CHECK, '_blank');
-
-  alert('🎉 الموقع اشتغل الآن! تم فتحه في تبويب جديد.');
-}
-
-function startChecking() {
-  found = false;
-  checkCount = 0;
-  checkSite(); // فحص فوري
-  intervalId = setInterval(checkSite, 3000); // كل 3 ثواني
-  startBtn.disabled = true;
-  stopBtn.disabled = false;
-  logMsg('بدأت المراقبة (كل 3 ثواني)');
-}
-
-function stopChecking() {
-  clearInterval(intervalId);
-  startBtn.disabled = false;
-  stopBtn.disabled = true;
-  logMsg('توقفت المراقبة');
-}
-
-startBtn.addEventListener('click', startChecking);
-stopBtn.addEventListener('click', stopChecking);
-document.getElementById('testSound').addEventListener('click', () => {
-  alertSound.volume = 1.0;
-  alertSound.currentTime = 0;
-  alertSound.play().catch(()=>alert('اضغط مرة ثانية - المتصفح يحتاج تفاعل أول'));
-});
+<script id="core">
+const Core=(function(){
+const cs=v=>{if(v==null)return'';let s=String(v);
+ s=s.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'').replace(/[\u00A0\u2007\u202F]/g,' ')
+  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+ return s.replace(/\s+/g,' ').trim();};
+const hn=s=>cs(s).replace(/\u0640/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+const FIELDS={nat:/الرقم الوطني|رقم وطني/,fin:/الرقم المالي|رقم المالي|رقم المنظومه/,name:/اسم الموظف|اسم الموطف|^(ال)?اسم/,school:/جيهه العمل|جهه العمل|المدرسه|مكان العمل/};
+function detect(row){const m={};row.forEach((c,j)=>{const h=hn(c);if(!h)return;for(const k in FIELDS)if(m[k]==null&&FIELDS[k].test(h)){m[k]=j;break;}});return(m.nat!=null&&m.fin!=null)?m:null;}
+const fz=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+const sq=s=>fz(s).replace(/ /g,'');
+function mk(sheet,row,nat,fin,name,school){
+ const n=nat.replace(/\s/g,'').replace(/^(\d+)\.0+$/,'$1'),f=fin.replace(/\s/g,'').replace(/^(\d+)\.0+$/,'$1');
+ return{sheet,row,nat,fin,name,school,natKey:/^\d{12}$/.test(n)?n:null,finKey:/^\d+$/.test(f)?f.replace(/^0+(?=\d)/,''):null};}
+function parseSheet(rows,r0,sheet,ov){
+ let cur=null,first=null,declared=null;const recs=[];
+ rows.forEach((row,i)=>{row=row||[];
+  for(const c of row)if(typeof c==='string'){const m=c.match(/عدد الموظفين[^()\d]*\((\d+)\)/);if(m&&declared==null)declared=+m[1];}
+  const d=detect(row);
+  if(d){if(!first)first={cells:row.map(cs),det:d};cur=ov||d;return;}
+  if(!cur)return;
+  const g=k=>cur[k]==null?'':cs(row[cur[k]]);
+  const nat=g('nat'),fin=g('fin'),name=g('name');
+  if(!nat&&!fin&&!name)return;
+  recs.push(mk(sheet,r0+i+1,nat,fin,name,g('school')));});
+ return{recs,declared,first};}
+const ns=(a,b)=>a.name===b.name?0:(sq(a.name)===sq(b.name)?1:2);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hl(x,y){if(!x)return'';const ys=new Set(fz(y).split(' ')),yl=new Set(y.split(' '));
+ return x.split(' ').map(t=>ys.has(fz(t))?(yl.has(t)?esc(t):'<mark class="s">'+esc(t)+'</mark>'):'<mark class="h">'+esc(t)+'</mark>').join(' ');}
+function compare(A,B){
+ const ix=(R,k)=>{const m=new Map();R.forEach((r,i)=>{const v=r[k];if(v!=null){if(!m.has(v))m.set(v,[]);m.get(v).push(i);}});return m;};
+ const bn=ix(B,'natKey'),bf=ix(B,'finKey'),P=new Map();
+ A.forEach((a,i)=>{const js=[...(a.natKey?bn.get(a.natKey)||[]:[]),...(a.finKey?bf.get(a.finKey)||[]:[])];js.forEach(j=>P.set(i+'|'+j,[i,j]));});
+ const ca=A.map(()=>0),cb=B.map(()=>0);P.forEach(([i,j])=>{ca[i]++;cb[j]++;});
+ const o={match:[],nameOnly:[],fin:[],nat:[],pairs:P.size};
+ P.forEach(([i,j])=>{const a=A[i],b=B[j],ne=!!(a.natKey&&a.natKey===b.natKey),fe=!!(a.finKey&&a.finKey===b.finKey),s=ns(a,b);
+  const p={a,b,s,ne,fe,multi:ca[i]>1||cb[j]>1};
+  if(ne&&fe)(s?o.nameOnly:o.match).push(p);else if(ne)o.fin.push(p);else o.nat.push(p);});
+ o.name=[...o.nameOnly,...o.fin].filter(p=>p.s>0);
+ o.onlyA=A.filter((_,i)=>!ca[i]);o.onlyB=B.filter((_,j)=>!cb[j]);
+ o.uA=ca.filter(x=>x>0).length;o.uB=cb.filter(x=>x>0).length;return o;}
+function quality(R,L){const cn=new Map(),cf=new Map();
+ R.forEach(r=>{if(r.natKey)cn.set(r.natKey,(cn.get(r.natKey)||0)+1);if(r.finKey)cf.set(r.finKey,(cf.get(r.finKey)||0)+1);});
+ const out=[];R.forEach(r=>{const is=[];
+  if(!r.natKey)is.push(r.nat?`رقم وطني غير صالح (${r.nat})`:'رقم وطني فارغ');
+  if(!r.finKey)is.push(r.fin?`رقم مالي غير رقمي (${r.fin})`:'رقم مالي فارغ');
+  if(!r.name)is.push('اسم فارغ');
+  if(r.natKey&&cn.get(r.natKey)>1)is.push(`رقم وطني مكرر ${cn.get(r.natKey)} مرات داخل الملف`);
+  if(r.finKey&&cf.get(r.finKey)>1)is.push(`رقم مالي مكرر ${cf.get(r.finKey)} مرات داخل الملف`);
+  if(is.length)out.push({r,L,issues:is.join(' ؛ ')});});return out;}
+return{cs,parseSheet,compare,quality,hl,ns,esc};})();
+if(typeof module!=='undefined')module.exports=Core;
 </script>
 
+<script id="ui">
+(function(){const r=document.documentElement,b=document.getElementById('theme');
+ function set(t){r.setAttribute('data-theme',t);b.textContent=t==='dark'?'☀ الوضع الفاتح':'☾ الوضع المظلم';try{localStorage.setItem('theme',t)}catch(e){}}
+ let t='dark';try{t=localStorage.getItem('theme')||'dark'}catch(e){}
+ set(t);b.onclick=()=>set(r.getAttribute('data-theme')==='dark'?'light':'dark');})();
+const $=id=>document.getElementById(id);
+const F={A:null,B:null};let T=[],ti=0,LA='',LB='',MA=false,MB=false;
+const colL=n=>{let s='';n++;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26);}return s;};
+function panel(k){
+ return`<div class="card"><h3>${k==='A'?'الملف الأول (المنظومة)':'الملف الثاني (الرواتب)'}</h3>
+ <label class="drop" id="d${k}"><input type="file" id="in${k}" accept=".xlsx,.xls,.xlsm,.csv" hidden>اضغط لاختيار الملف أو اسحبه هنا</label><div id="info${k}"></div></div>`;}
+$('files').innerHTML=panel('A')+panel('B');
+['A','B'].forEach(k=>{
+ $('in'+k).onchange=e=>e.target.files[0]&&load(k,e.target.files[0]);
+ const d=$('d'+k);d.ondragover=e=>{e.preventDefault()};d.ondrop=e=>{e.preventDefault();e.dataTransfer.files[0]&&load(k,e.dataTransfer.files[0]);};});
+function load(k,file){
+ $('err').textContent='';const r=new FileReader();
+ r.onload=()=>{try{
+  const wb=XLSX.read(r.result,{type:'array'}),sheets={};
+  wb.SheetNames.forEach(n=>{const ws=wb.Sheets[n];if(!ws['!ref'])return;
+   const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:true}),rg=XLSX.utils.decode_range(ws['!ref']);
+   const s={rows,r0:rg.s.r,c0:rg.s.c,ov:null};s.res=Core.parseSheet(rows,s.r0,n,null);s.on=s.res.recs.length>0;sheets[n]=s;});
+  F[k]={name:file.name,label:file.name.replace(/\.[^.]+$/,''),sheets};draw(k);
+ }catch(e){$('err').textContent='تعذر قراءة الملف: '+e.message;}};
+ r.readAsArrayBuffer(file);}
+function draw(k){
+ const f=F[k];let h=`<p>📄 <b>${Core.esc(f.name)}</b></p><label>اسم الملف في التقرير: <input type="text" value="${Core.esc(f.label)}" oninput="F['${k}'].label=this.value"></label>`;
+ for(const n in f.sheets){const s=f.sheets[n],r=s.res,fi=r.first;
+  const dec=r.declared!=null?(r.declared===r.recs.length?`<span class="ok">✔ مطابق للإجمالي المكتوب في الملف (${r.declared})</span>`:`<span class="bad">⚠ الإجمالي المكتوب في الملف ${r.declared} ≠ المقروء ${r.recs.length}</span>`):'';
+  h+=`<div class="sheet"><label><input type="checkbox" ${s.on?'checked':''} onchange="F['${k}'].sheets['${n.replace(/'/g,"\\'")}'].on=this.checked;chk()"> <b>${Core.esc(n)}</b></label> — ${r.recs.length} سجل ${dec}`;
+  if(!fi)h+=`<div class="bad">لم يُعثر على صف عناوين يحتوي «الرقم الوطني» و«الرقم المالي/رقم المنظومة»</div>`;
+  else{const cur=s.ov||fi.det;h+='<div class="sel">';
+   [['nat','الرقم الوطني'],['fin','الرقم المالي'],['name','الاسم'],['school','المدرسة']].forEach(([f2,t])=>{
+    h+=`<label>${t}<select onchange="setOv('${k}','${n.replace(/'/g,"\\'")}','${f2}',this.value)"><option value="">— لا يوجد —</option>`+
+    fi.cells.map((c,j)=>c?`<option value="${j}" ${cur[f2]===j?'selected':''}>${colL(j+s.c0)}: ${Core.esc(c.slice(0,25))}</option>`:'').join('')+'</select></label>';});
+   h+='</div>';}
+  h+='</div>';}
+ $('info'+k).innerHTML=h;chk();}
+function setOv(k,n,f2,v){const s=F[k].sheets[n];const cur=Object.assign({},s.ov||s.res.first.det);cur[f2]=v===''?null:+v;s.ov=cur;
+ s.res=Core.parseSheet(s.rows,s.r0,n,cur);draw(k);}
+function recs(k){const o=[];let c=0;for(const n in F[k].sheets){const s=F[k].sheets[n];if(s.on){o.push(...s.res.recs);c++;}}return{o,multi:c>1};}
+function chk(){$('go').disabled=!(F.A&&F.B&&recs('A').o.length&&recs('B').o.length);}
+$('go').onclick=()=>{try{run();}catch(e){$('err').textContent='خطأ: '+e.message;console.error(e);}};
+
+const ref=(r,m)=>m?r.sheet+': '+r.row:String(r.row);
+const nd=s=>['لا','نعم — اختلاف شكلي فقط (همزة/ياء/تاء/مسافات)','نعم — اختلاف فعلي'][s];
+function run(){
+ LA=F.A.label||'الملف الأول';LB=F.B.label||'الملف الثاني';
+ const ra=recs('A'),rb=recs('B'),A=ra.o,B=rb.o;MA=ra.multi;MB=rb.multi;
+ const hasSchool=A.some(r=>r.school)||B.some(r=>r.school);
+ const R=Core.compare(A,B);
+ const sch=(a,b)=>[...new Set([a&&a.school,b&&b.school].filter(Boolean))].join(' | ')||'غير متوفر';
+ const note=p=>{const n=[];
+  if(!p.a.natKey)n.push(`الرقم الوطني في ${LA} غير صالح`);if(!p.b.natKey)n.push(`الرقم الوطني في ${LB} غير صالح`);
+  if(!p.a.finKey)n.push(`الرقم المالي في ${LA} غير رقمي`);if(!p.b.finKey)n.push(`الرقم المالي في ${LB} غير رقمي`);
+  if(p.multi)n.push('له أكثر من تطابق في الملف الآخر (تكرار/تعارض) — راجعه');return n.join(' ؛ ');};
+ const pr=p=>({sc:sch(p.a,p.b),fin:p.a.fin,finA:p.a.fin,finB:p.b.fin,nat:p.a.nat,natA:p.a.nat,natB:p.b.nat,
+  nA:p.a.name,nB:p.b.name,nA_h:p.s?Core.hl(p.a.name,p.b.name):undefined,nB_h:p.s?Core.hl(p.b.name,p.a.name):undefined,
+  nd:nd(p.s),finSt:p.fe?'متطابق':'مختلف',note:note(p),rA:ref(p.a,MA),rB:ref(p.b,MB)});
+ const cSc={k:'sc',t:'المدرسة / جهة العمل',f:1},cNA={k:'nA',t:'الاسم — '+LA,h:1},cNB={k:'nB',t:'الاسم — '+LB,h:1},cNd={k:'nd',t:'هل الاسم مختلف؟',f:1},cNt={k:'note',t:'ملاحظات'},cRA={k:'rA',t:'صف '+LA},cRB={k:'rB',t:'صف '+LB};
+ const only=(rs,L,other,ml)=>rs.map(r=>({sc:r.school||(hasSchool?'غير متوفر':'—')+(r.school?'':` (غير موجود في ${other})`),fin:r.fin,nat:r.nat,name:r.name,
+  note:[!r.natKey?'الرقم الوطني غير صالح':'',!r.finKey?'الرقم المالي غير رقمي':''].filter(Boolean).join(' ؛ '),r:ref(r,ml)}));
+ const oc=[cSc,{k:'fin',t:'الرقم المالي'},{k:'nat',t:'الرقم الوطني'},{k:'name',t:'الاسم'},cNt,{k:'r',t:'الصف في الملف'}];
+ const Q=[...Core.quality(A,LA),...Core.quality(B,LB)].map(q=>({file:q.L,sc:q.r.school||'—',fin:q.r.fin,nat:q.r.nat,name:q.r.name,issues:q.issues,r:ref(q.r,q.L===LA?MA:MB)}));
+ T=[
+ {id:'sum',t:'ملخص'},
+ {id:'nat',t:'فرق رقم وطني',x:'فرق رقم وطني',rows:R.nat.map(pr),cols:[cSc,{k:'fin',t:'الرقم المالي (متطابق)'},cNA,cNB,{k:'natA',t:'الرقم الوطني — '+LA},{k:'natB',t:'الرقم الوطني — '+LB},cNd,cNt,cRA,cRB]},
+ {id:'fin',t:'فرق رقم مالي',x:'فرق رقم مالي',rows:R.fin.map(pr),cols:[cSc,{k:'nat',t:'الرقم الوطني (متطابق)'},{k:'finA',t:'الرقم المالي — '+LA},{k:'finB',t:'الرقم المالي — '+LB},cNA,cNB,cNd,cNt,cRA,cRB]},
+ {id:'name',t:'فرق اسم (الرقم الوطني متطابق)',x:'فرق اسم',rows:R.name.map(pr),cols:[cSc,{k:'nat',t:'الرقم الوطني (متطابق)'},{k:'finA',t:'الرقم المالي — '+LA},{k:'finB',t:'الرقم المالي — '+LB},{k:'finSt',t:'حالة الرقم المالي',f:1},cNA,cNB,cNd,cNt,cRA,cRB]},
+ {id:'oa',t:`غير موجود في «${LB}»`,x:'موجود في الأول فقط',rows:only(R.onlyA,LA,LB,MA),cols:oc},
+ {id:'ob',t:`غير موجود في «${LA}»`,x:'موجود في الثاني فقط',rows:only(R.onlyB,LB,LA,MB),cols:oc},
+ {id:'q',t:'بيانات ناقصة / تكرارات',x:'ناقص وتكرار',rows:Q,cols:[{k:'file',t:'الملف',f:1},cSc,{k:'fin',t:'الرقم المالي'},{k:'nat',t:'الرقم الوطني'},{k:'name',t:'الاسم'},{k:'issues',t:'المشكلة'},{k:'r',t:'الصف'}]},
+ {id:'m',t:'المتطابقون تماماً',x:'متطابق تماماً',rows:R.match.map(pr),cols:[cSc,{k:'fin',t:'الرقم المالي'},{k:'nat',t:'الرقم الوطني'},{k:'nA',t:'الاسم'},cRA,cRB]}
+ ];
+ T.forEach(t=>{t.q='';t.sel={};t.pg=0;});T[0].R=R;T[0].A=A;T[0].B=B;T[0].ra=ra;T[0].rb=rb;ti=0;show();}
+
+function sumRows(){const t=T[0],R=t.R,A=t.A,B=t.B,ids={};
+ const dA=sd(F.A),dB=sd(F.B);
+ return[
+ ['عدد السجلات المقروءة',A.length,B.length],
+ ['سجلات لها تطابق (رقم وطني أو مالي) في الملف الآخر',R.uA,R.uB],
+ ['سجلات غير موجودة في الملف الآخر',R.onlyA.length,R.onlyB.length],
+ ['المجموع (يجب أن يساوي العدد المقروء)',R.uA+R.onlyA.length,R.uB+R.onlyB.length],
+ ['الإجمالي المكتوب داخل الملف (إن وُجد)',dA,dB]];}
+function sd(f){let s=0,any=false;for(const n in f.sheets){const x=f.sheets[n];if(x.on&&x.res.declared!=null){s+=x.res.declared;any=true;}}return any?s:'—';}
+function show(){
+ $('res').innerHTML=`<div class="tabs">${T.map((t,i)=>`<div class="tab ${i===ti?'on':''}" onclick="ti=${i};show()">${Core.esc(t.t)}${t.rows?` <b>${t.rows.length}</b>`:''}</div>`).join('')}</div><div id="body"></div>`;
+ ti===0?summary():table();}
+function summary(){
+ const R=T[0].R,rows=sumRows();
+ const ok=rows[3][1]===rows[0][1]&&rows[3][2]===rows[0][2];
+ const sum=R.match.length+R.nameOnly.length+R.fin.length+R.nat.length;
+ $('body').innerHTML=`<div class="cards">
+ <div class="stat"><b>${rows[0][1]}</b>سجلات ${Core.esc(LA)}</div><div class="stat"><b>${rows[0][2]}</b>سجلات ${Core.esc(LB)}</div>
+ <div class="stat g"><b>${R.match.length}</b>متطابق تماماً (وطني + مالي + اسم)</div>
+ <div class="stat r"><b>${T[1].rows.length}</b>فرق رقم وطني</div><div class="stat r"><b>${T[2].rows.length}</b>فرق رقم مالي</div>
+ <div class="stat r"><b>${T[3].rows.length}</b>فرق اسم (وطني متطابق)</div>
+ <div class="stat r"><b>${R.onlyA.length}</b>موجود في ${Core.esc(LA)} فقط</div><div class="stat r"><b>${R.onlyB.length}</b>موجود في ${Core.esc(LB)} فقط</div></div>
+ <div class="card"><h3>مطابقة الأعداد (للتأكد أنه لا يوجد نقص)</h3><div class="wrap"><table class="recon"><tr><th>البند</th><th>${Core.esc(LA)}</th><th>${Core.esc(LB)}</th></tr>
+ ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>
+ <p class="${ok?'ok':'bad'}">${ok?'✔ كل سجل في الملفين إما له تطابق أو مصنّف «غير موجود» — لا يوجد سجل ضائع.':'⚠ يوجد عدم تطابق في العد، راجع الملفات.'}</p>
+ <p>أزواج التطابق: ${R.pairs} = ${R.match.length} متطابق تماماً + ${R.nameOnly.length} اسم فقط مختلف + ${R.fin.length} فرق مالي + ${R.nat.length} فرق وطني ${sum===R.pairs?'<span class="ok">✔</span>':'<span class="bad">⚠</span>'}</p></div>
+ <div class="card note"><h3>طريقة المطابقة</h3>
+ • يُطابَق السجلان إذا تساوى الرقم الوطني (12 رقماً) أو الرقم المالي (أرقام فقط، مع تجاهل الأصفار الأولى والمسافات والأرقام الهندية).<br>
+ • قيم مثل «غير ليبي» أو «عقد تحت الانجاز» أو الرقم الوطني «10» لا تُعتبر مفاتيح مطابقة، وتظهر في تبويب «بيانات ناقصة / تكرارات».<br>
+ • فرق رقم وطني = نفس الرقم المالي ورقم وطني مختلف. فرق رقم مالي = نفس الرقم الوطني ورقم مالي مختلف.<br>
+ • فرق اسم = نفس الرقم الوطني واسم مختلف. <mark class="h">أحمر</mark> = كلمة غير موجودة في الاسم الآخر، <mark class="s">أصفر</mark> = كلمة تختلف شكلاً فقط (همزة/ياء/تاء مربوطة/تشكيل).<br>
+ • إذا كان لسجل أكثر من تطابق في الملف الآخر يظهر بأكثر من سطر مع تنبيه في الملاحظات.</div>
+ <p><button onclick="exportAll()">تصدير كل التبويبات إلى Excel</button></p>`;}
+function filt(t){const q=Core.cs(t.q);return t.rows.filter(r=>(!q||t.cols.some(c=>String(r[c.k]??'').includes(q)))&&Object.entries(t.sel).every(([k,v])=>!v||r[k]===v));}
+function table(){
+ const t=T[ti],rs=filt(t),N=100,pages=Math.max(1,Math.ceil(rs.length/N));if(t.pg>=pages)t.pg=pages-1;
+ const sl=rs.slice(t.pg*N,t.pg*N+N),fs=t.cols.filter(c=>c.f);
+ $('body').innerHTML=`<div class="bar"><input type="search" id="q" placeholder="بحث (اسم، رقم، مدرسة...)" value="${Core.esc(t.q)}" style="min-width:220px">
+ ${fs.map(c=>{const vs=[...new Set(t.rows.map(r=>r[c.k]))].sort((a,b)=>String(a).localeCompare(String(b),'ar'));
+  return`<select onchange="T[ti].sel['${c.k}']=this.value;T[ti].pg=0;table()"><option value="">${c.t}: الكل</option>${vs.map(v=>`<option ${t.sel[c.k]===v?'selected':''}>${Core.esc(String(v))}</option>`).join('')}</select>`;}).join('')}
+ <button class="sec" onclick="exportTab()">تصدير (حسب الفلتر الحالي)</button><span>${rs.length} من ${t.rows.length}</span></div>
+ <div class="wrap"><table><tr><th>#</th>${t.cols.map(c=>`<th>${Core.esc(c.t)}</th>`).join('')}</tr>
+ ${sl.map((r,i)=>`<tr><td>${t.pg*N+i+1}</td>${t.cols.map(c=>`<td class="${/^(fin|nat|finA|finB|natA|natB|rA|rB|r)$/.test(c.k)?'num':''}">${c.h&&r[c.k+'_h']!==undefined?r[c.k+'_h']:Core.esc(String(r[c.k]??''))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${t.cols.length+1}" style="text-align:center;padding:20px">لا توجد سجلات 🎉</td></tr>`}</table></div>
+ <div class="bar" style="margin-top:8px"><button class="sec" ${t.pg<=0?'disabled':''} onclick="T[ti].pg--;table()">السابق</button><span>صفحة ${t.pg+1} من ${pages}</span><button class="sec" ${t.pg>=pages-1?'disabled':''} onclick="T[ti].pg++;table()">التالي</button></div>`;
+ const q=$('q');q.oninput=()=>{t.q=q.value;t.pg=0;const p=q.selectionStart;table();const n=$('q');n.focus();n.setSelectionRange(p,p);};}
+const aoa=(t,rows)=>[t.cols.map(c=>c.t),...rows.map(r=>t.cols.map(c=>String(r[c.k]??'')))];
+function mkws(a){const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=a[0].map((_,j)=>({wch:Math.min(45,Math.max(10,...a.slice(0,200).map(r=>String(r[j]).length+2)))}));return ws;}
+function save(wb,n){wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,n+'.xlsx');}
+function exportTab(){const t=T[ti],wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,mkws(aoa(t,filt(t))),t.x.slice(0,31));save(wb,'نتيجة_'+t.x);}
+function exportAll(){const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,mkws([['البند',LA,LB],...sumRows()]),'ملخص');
+ T.slice(1).forEach(t=>XLSX.utils.book_append_sheet(wb,mkws(aoa(t,t.rows)),t.x.slice(0,31)));save(wb,'نتائج_المقارنة_كاملة');}
+</script>
 </body>
 </html>
